@@ -1,0 +1,1036 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>NEPAL TOUR — Muktinath Expense Tracker</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.3/dist/confetti.browser.min.js"></script>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" />
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
+
+    * { box-sizing: border-box; }
+    body {
+      font-family: 'Inter', system-ui, sans-serif;
+      margin: 0;
+      min-height: 100vh;
+      color: #f1f5f9;
+      background:
+        radial-gradient(ellipse at top, rgba(56, 189, 248, 0.25), transparent 55%),
+        linear-gradient(180deg, #071324 0%, #102542 45%, #193456 75%, #091220 100%);
+      overflow-x: hidden;
+    }
+
+    .aurora {
+      position: fixed;
+      inset: -20% -10% auto -10%;
+      height: 55vh;
+      background:
+        radial-gradient(circle at 20% 40%, rgba(56, 189, 248, 0.22), transparent 50%),
+        radial-gradient(circle at 55% 25%, rgba(52, 211, 153, 0.16), transparent 50%),
+        radial-gradient(circle at 82% 45%, rgba(251, 191, 36, 0.12), transparent 50%);
+      filter: blur(45px);
+      animation: auroraDrift 14s ease-in-out infinite alternate;
+      pointer-events: none;
+      z-index: 0;
+    }
+    @keyframes auroraDrift {
+      0% { transform: translateY(0px) scale(1); opacity: 0.75; }
+      100% { transform: translateY(25px) scale(1.08); opacity: 1; }
+    }
+
+    #snowCanvas {
+      position: fixed;
+      top: 0; left: 0;
+      width: 100%; height: 100%;
+      pointer-events: none;
+      z-index: 1;
+    }
+
+    .mountain-bg {
+      position: fixed;
+      bottom: 0; left: 0;
+      width: 100%;
+      height: 230px;
+      pointer-events: none;
+      z-index: 0;
+      opacity: 0.42;
+    }
+
+    .prayer-flags {
+      display: flex;
+      justify-content: center;
+      gap: 6px;
+      padding: 0 8px;
+      overflow: hidden;
+      pointer-events: none;
+    }
+    .flag {
+      width: 24px;
+      height: 28px;
+      border-radius: 2px 2px 6px 6px;
+      transform-origin: top center;
+      animation: flutter 3.2s ease-in-out infinite;
+      box-shadow: 0 4px 10px rgba(0,0,0,0.3);
+      opacity: 0.88;
+    }
+    .flag:nth-child(even) { animation-delay: 0.4s; animation-duration: 2.8s; }
+    .flag:nth-child(3n) { animation-delay: 0.8s; }
+    @keyframes flutter {
+      0%, 100% { transform: rotate(-4deg) skewX(-2deg); }
+      50% { transform: rotate(5deg) skewX(3deg); }
+    }
+
+    .glass {
+      background: rgba(10, 20, 38, 0.62);
+      backdrop-filter: blur(15px);
+      -webkit-backdrop-filter: blur(15px);
+      border: 1px solid rgba(186, 230, 253, 0.2);
+      box-shadow: 0 10px 35px rgba(2, 6, 23, 0.5);
+      border-radius: 18px;
+    }
+
+    .glass-light {
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid rgba(186, 230, 253, 0.15);
+      border-radius: 12px;
+    }
+
+    .logo-ring {
+      box-shadow: 0 0 26px rgba(56, 189, 248, 0.45), 0 0 50px rgba(251, 191, 36, 0.15);
+      border: 2px solid rgba(255, 255, 255, 0.35);
+      transition: transform 0.3s ease;
+    }
+    .logo-ring:hover { transform: scale(1.05) rotate(2deg); }
+
+    .input-dark {
+      background: rgba(9, 17, 32, 0.78);
+      border: 1px solid rgba(148, 163, 184, 0.35);
+      color: #f8fafc;
+      border-radius: 10px;
+      outline: none;
+      transition: border-color 0.2s, box-shadow 0.2s;
+    }
+    .input-dark:focus {
+      border-color: #38bdf8;
+      box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.22);
+    }
+
+    .content-layer { position: relative; z-index: 2; }
+
+    @media print {
+      .no-print, #snowCanvas, .mountain-bg, .aurora, .prayer-flags { display: none !important; }
+      body { background: #fff !important; color: #0f172a !important; }
+      .glass, .glass-light {
+        background: #fff !important;
+        color: #0f172a !important;
+        border: 1px solid #cbd5e1 !important;
+        box-shadow: none !important;
+      }
+      .print-dark { color: #0f172a !important; }
+    }
+  </style>
+</head>
+<body>
+
+  <div class="aurora"></div>
+  <canvas id="snowCanvas"></canvas>
+
+  <svg class="mountain-bg" viewBox="0 0 1440 240" preserveAspectRatio="none" xmlns="http://www.w3.org/2000/svg">
+    <path fill="#e2e8f0" fill-opacity="0.22" d="M0,240 L180,95 L320,175 L520,60 L720,160 L930,40 L1140,155 L1310,80 L1440,145 L1440,240 Z"/>
+    <path fill="#94a3b8" fill-opacity="0.28" d="M0,240 L140,145 L290,195 L480,105 L660,185 L860,90 L1080,190 L1250,120 L1440,195 L1440,240 Z"/>
+    <path fill="#091220" fill-opacity="0.9" d="M0,240 L210,165 L390,215 L610,140 L820,210 L1020,130 L1240,205 L1440,165 L1440,240 Z"/>
+  </svg>
+
+  <!-- Reusable Himalayan Emblem Template -->
+  <template id="himalayaEmblemTpl">
+    <svg viewBox="0 0 200 200" class="w-full h-full">
+      <defs>
+        <linearGradient id="skyGrad" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stop-color="#1e3a5f"/>
+          <stop offset="65%" stop-color="#475569"/>
+          <stop offset="100%" stop-color="#d97706"/>
+        </linearGradient>
+        <linearGradient id="snowPeak" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stop-color="#ffffff"/>
+          <stop offset="100%" stop-color="#bae6fd"/>
+        </linearGradient>
+      </defs>
+      <circle cx="100" cy="100" r="96" fill="url(#skyGrad)" stroke="#fbbf24" stroke-width="4"/>
+      <circle cx="100" cy="84" r="30" fill="#fde047" opacity="0.92"/>
+      <!-- Sun rays -->
+      <g stroke="#fde047" stroke-width="2" opacity="0.65">
+        <line x1="100" y1="22" x2="100" y2="44"/>
+        <line x1="65" y1="30" x2="76" y2="48"/>
+        <line x1="135" y1="30" x2="124" y2="48"/>
+        <line x1="42" y1="54" x2="60" y2="65"/>
+        <line x1="158" y1="54" x2="140" y2="65"/>
+      </g>
+      <!-- Side & Center Himalayan Peaks -->
+      <polygon points="18,145 58,88 98,145" fill="#334155"/>
+      <polygon points="58,88 45,107 55,112 63,104 71,111 76,105" fill="url(#snowPeak)"/>
+      <polygon points="102,145 144,84 184,145" fill="#1e293b"/>
+      <polygon points="144,84 130,105 140,111 148,102 157,110 163,103" fill="url(#snowPeak)"/>
+      <polygon points="46,152 100,66 154,152" fill="#0f172a"/>
+      <polygon points="100,66 78,101 91,109 100,97 110,108 122,99" fill="url(#snowPeak)"/>
+      <!-- Base & Prayer Flags -->
+      <path d="M8,135 Q100,192 192,135 L192,200 L8,200 Z" fill="#091220"/>
+      <path d="M22,144 Q100,188 178,144" fill="none" stroke="#e2e8f0" stroke-width="1.5"/>
+      <rect x="38" y="152" width="10" height="12" fill="#3b82f6" transform="rotate(14 38 152)"/>
+      <rect x="54" y="159" width="10" height="12" fill="#ffffff" transform="rotate(10 54 159)"/>
+      <rect x="71" y="164" width="10" height="12" fill="#ef4444" transform="rotate(6 71 164)"/>
+      <rect x="88" y="167" width="10" height="12" fill="#22c55e" transform="rotate(2 88 167)"/>
+      <rect x="105" y="167" width="10" height="12" fill="#eab308" transform="rotate(-2 105 167)"/>
+      <rect x="122" y="164" width="10" height="12" fill="#3b82f6" transform="rotate(-6 122 164)"/>
+      <rect x="139" y="159" width="10" height="12" fill="#ffffff" transform="rotate(-10 139 159)"/>
+      <rect x="155" y="152" width="10" height="12" fill="#ef4444" transform="rotate(-14 155 152)"/>
+    </svg>
+  </template>
+
+  <!-- LOGIN SCREEN -->
+  <div id="loginScreen" class="content-layer min-h-screen flex flex-col items-center justify-center p-4">
+    <div class="prayer-flags mb-4 opacity-90">
+      <div class="flag bg-blue-500"></div><div class="flag bg-white"></div><div class="flag bg-red-500"></div><div class="flag bg-emerald-500"></div><div class="flag bg-amber-400"></div>
+      <div class="flag bg-blue-500"></div><div class="flag bg-white"></div><div class="flag bg-red-500"></div><div class="flag bg-emerald-500"></div><div class="flag bg-amber-400"></div>
+    </div>
+
+    <div class="glass w-full max-w-md p-7 sm:p-8 text-center">
+      <div class="flex justify-center mb-4">
+        <div class="logo-slot w-24 h-24 rounded-full overflow-hidden logo-ring bg-slate-900"></div>
+      </div>
+
+      <h1 class="text-2xl sm:text-3xl font-extrabold tracking-tight text-white">NEPAL TOUR</h1>
+      <p class="text-sky-200/80 text-xs sm:text-sm mt-1">Muktinath Expedition • Private Expense Portal</p>
+
+      <div class="grid grid-cols-2 gap-2 mt-6 p-1 glass-light">
+        <button id="tabAdmin" onclick="switchLoginRole('admin')" class="py-2 rounded-lg text-xs font-bold bg-sky-500 text-white transition">
+          <i class="fa-solid fa-shield-halved mr-1"></i> Admin
+        </button>
+        <button id="tabUser" onclick="switchLoginRole('user')" class="py-2 rounded-lg text-xs font-bold text-sky-100 hover:bg-white/10 transition">
+          <i class="fa-solid fa-user mr-1"></i> Member
+        </button>
+      </div>
+
+      <form onsubmit="handleLogin(event)" class="mt-5 space-y-3.5 text-left" autocomplete="off">
+        <div>
+          <label class="block text-xs font-semibold text-sky-100/90 mb-1">Username</label>
+          <input id="loginUsername" type="text" required placeholder="Enter your username"
+            class="input-dark w-full px-3.5 py-2.5 text-sm" />
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-sky-100/90 mb-1">Password</label>
+          <input id="loginPassword" type="password" required placeholder="Enter your password"
+            class="input-dark w-full px-3.5 py-2.5 text-sm" />
+        </div>
+        <p id="loginError" class="text-rose-400 text-xs hidden font-semibold"></p>
+        <button type="submit" class="w-full bg-gradient-to-r from-sky-500 via-blue-500 to-indigo-500 hover:from-sky-400 hover:to-indigo-400 text-white font-bold py-2.5 rounded-xl shadow-lg transition">
+          <i class="fa-solid fa-right-to-bracket mr-1.5"></i> Enter Dashboard
+        </button>
+      </form>
+
+      <div class="mt-5 pt-4 border-t border-white/10">
+        <button onclick="quickUserLogin()" class="inline-flex items-center gap-1.5 text-xs font-semibold text-emerald-300 hover:text-emerald-200 transition">
+          <i class="fa-solid fa-eye"></i> Continue as Tourmate (View Only)
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MAIN APP -->
+  <div id="appContainer" class="content-layer hidden pb-16">
+    <header class="sticky top-0 z-30 glass rounded-none border-x-0 border-t-0">
+      <div class="max-w-6xl mx-auto px-4 py-3.5 flex flex-wrap items-center justify-between gap-3">
+        <div class="flex items-center gap-3">
+          <div class="logo-slot w-12 h-12 rounded-full overflow-hidden logo-ring bg-slate-900 shrink-0"></div>
+          <div>
+            <div class="flex items-center gap-2">
+              <h1 id="tourTitleDisplay" class="text-xl sm:text-2xl font-extrabold tracking-tight text-white print-dark">NEPAL TOUR</h1>
+              <span id="roleBadge" class="text-[10px] font-bold uppercase px-2.5 py-0.5 rounded-full bg-sky-500/30 text-sky-200 border border-sky-300/40">ADMIN</span>
+            </div>
+            <p class="text-[11px] sm:text-xs text-sky-200/80">Muktinath Edition • Himalayan Squad Finance Hub</p>
+          </div>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2 no-print">
+          <label class="admin-only bg-amber-500/20 hover:bg-amber-500/35 border border-amber-300/35 text-amber-100 text-xs font-semibold px-3 py-2 rounded-lg flex items-center gap-1.5 cursor-pointer transition" title="Upload custom logo photo">
+            <i class="fa-solid fa-image"></i> Logo Photo
+            <input type="file" accept="image/*" onchange="uploadCustomLogo(event)" class="hidden" />
+          </label>
+          <button onclick="cycleSnowMode()" id="snowToggleBtn" class="bg-sky-500/20 hover:bg-sky-500/35 border border-sky-300/30 text-sky-100 text-xs font-semibold px-3 py-2 rounded-lg flex items-center gap-1.5 transition">
+            <i class="fa-solid fa-snowflake"></i> Snow: Heavy
+          </button>
+          <button onclick="copyWhatsAppSummary()" class="bg-emerald-500/90 hover:bg-emerald-500 text-white text-xs font-semibold px-3 py-2 rounded-lg flex items-center gap-1.5 transition">
+            <i class="fa-brands fa-whatsapp text-sm"></i> Copy Summary
+          </button>
+          <button onclick="window.print()" class="bg-white/10 hover:bg-white/20 text-white text-xs font-semibold px-3 py-2 rounded-lg flex items-center gap-1.5 transition">
+            <i class="fa-solid fa-print"></i> Print / PDF
+          </button>
+          <button onclick="exportData()" class="admin-only bg-white/10 hover:bg-white/20 text-white text-xs font-semibold px-3 py-2 rounded-lg flex items-center gap-1.5 transition">
+            <i class="fa-solid fa-download"></i> Backup
+          </button>
+          <label class="admin-only bg-white/10 hover:bg-white/20 text-white text-xs font-semibold px-3 py-2 rounded-lg flex items-center gap-1.5 cursor-pointer transition">
+            <i class="fa-solid fa-upload"></i> Restore
+            <input type="file" accept=".json" onchange="importData(event)" class="hidden" />
+          </label>
+          <button onclick="resetAllData()" class="admin-only bg-rose-500/85 hover:bg-rose-500 text-white text-xs font-semibold px-3 py-2 rounded-lg flex items-center gap-1.5 transition">
+            <i class="fa-solid fa-rotate-right"></i> Reset
+          </button>
+          <button onclick="logout()" class="bg-slate-800/90 hover:bg-slate-700 border border-white/20 text-white text-xs font-semibold px-3 py-2 rounded-lg flex items-center gap-1.5 transition">
+            <i class="fa-solid fa-right-from-bracket"></i> Logout
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <main class="max-w-6xl mx-auto px-4 mt-5 space-y-6">
+
+      <div class="prayer-flags no-print">
+        <div class="flag bg-blue-500"></div><div class="flag bg-white"></div><div class="flag bg-red-500"></div><div class="flag bg-emerald-500"></div><div class="flag bg-amber-400"></div>
+        <div class="flag bg-blue-500"></div><div class="flag bg-white"></div><div class="flag bg-red-500"></div><div class="flag bg-emerald-500"></div><div class="flag bg-amber-400"></div>
+        <div class="flag bg-blue-500"></div><div class="flag bg-white"></div><div class="flag bg-red-500"></div><div class="flag bg-emerald-500"></div><div class="flag bg-amber-400"></div>
+      </div>
+
+      <!-- KPI Dashboard -->
+      <section class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+        <div class="glass p-4 border-l-4 border-sky-400">
+          <div class="flex items-center justify-between">
+            <p class="text-[11px] font-semibold text-sky-200/80 uppercase">Total Cost</p>
+            <i class="fa-solid fa-wallet text-sky-300/80"></i>
+          </div>
+          <p id="kpiTotal" class="text-2xl font-extrabold text-white mt-1.5 print-dark">৳0</p>
+        </div>
+        <div class="glass p-4 border-l-4 border-emerald-400">
+          <div class="flex items-center justify-between">
+            <p class="text-[11px] font-semibold text-emerald-200/80 uppercase">Average / Person</p>
+            <i class="fa-solid fa-user-check text-emerald-300/80"></i>
+          </div>
+          <p id="kpiAverage" class="text-2xl font-extrabold text-emerald-300 mt-1.5 print-dark">৳0</p>
+        </div>
+        <div class="glass p-4 border-l-4 border-cyan-400">
+          <div class="flex items-center justify-between">
+            <p class="text-[11px] font-semibold text-cyan-200/80 uppercase">Tourmates</p>
+            <i class="fa-solid fa-users text-cyan-300/80"></i>
+          </div>
+          <p id="kpiMembers" class="text-2xl font-extrabold text-cyan-300 mt-1.5 print-dark">4</p>
+        </div>
+        <div class="glass p-4 border-l-4 border-amber-400">
+          <div class="flex items-center justify-between">
+            <p class="text-[11px] font-semibold text-amber-200/80 uppercase">Top Sponsor</p>
+            <i class="fa-solid fa-trophy text-amber-300"></i>
+          </div>
+          <p id="kpiTopPayer" class="text-lg sm:text-xl font-extrabold text-amber-300 mt-1.5 truncate print-dark">—</p>
+        </div>
+      </section>
+
+      <section class="grid lg:grid-cols-12 gap-6">
+        <div id="adminLeftCol" class="lg:col-span-5 space-y-6 admin-only no-print">
+          <div class="glass p-5">
+            <h2 class="text-base sm:text-lg font-bold text-white flex items-center gap-2 mb-4">
+              <i class="fa-solid fa-circle-plus text-sky-400"></i> Add New Expense
+            </h2>
+            <form id="expenseForm" onsubmit="addExpense(event)" class="space-y-4">
+              <div>
+                <label class="block text-xs font-semibold text-sky-100/90 mb-1">Description / Place *</label>
+                <input id="expTitle" type="text" required placeholder="e.g., Muktinath Jeep, Hotel, Momos"
+                  class="input-dark w-full px-3 py-2 text-sm" />
+              </div>
+
+              <div class="grid grid-cols-2 gap-3">
+                <div>
+                  <label class="block text-xs font-semibold text-sky-100/90 mb-1">Total Amount (৳) *</label>
+                  <input id="expAmount" type="number" step="0.01" min="0.01" required placeholder="500"
+                    oninput="renderSplitInputs()" class="input-dark w-full px-3 py-2 text-sm" />
+                </div>
+                <div>
+                  <label class="block text-xs font-semibold text-sky-100/90 mb-1">Category</label>
+                  <select id="expCategory" class="input-dark w-full px-3 py-2 text-sm">
+                    <option value="Food">Food</option>
+                    <option value="Transport">Transport</option>
+                    <option value="Hotel">Hotel</option>
+                    <option value="Tickets">Tickets / Entry</option>
+                    <option value="Shopping">Shopping</option>
+                    <option value="Other">Other</option>
+                  </select>
+                </div>
+              </div>
+
+              <div>
+                <label class="block text-xs font-semibold text-sky-100/90 mb-1">Date</label>
+                <input id="expDate" type="date" class="input-dark w-full px-3 py-2 text-sm" />
+              </div>
+
+              <div class="glass-light p-3">
+                <div class="flex items-center justify-between mb-2">
+                  <label class="text-xs font-bold text-sky-200">Paid By</label>
+                  <select id="payerMode" onchange="togglePayerMode()" class="input-dark text-xs px-2 py-1">
+                    <option value="single">Single Payer</option>
+                    <option value="multiple">Multiple Payers</option>
+                  </select>
+                </div>
+                <div id="singlePayerBox">
+                  <select id="singlePayerSelect" class="input-dark w-full px-3 py-2 text-sm"></select>
+                </div>
+                <div id="multiPayerBox" class="hidden space-y-2 mt-2"></div>
+              </div>
+
+              <div class="glass-light p-3">
+                <div class="flex items-center justify-between mb-2">
+                  <label class="text-xs font-bold text-sky-200">Split Among</label>
+                  <select id="splitMode" onchange="renderSplitInputs()" class="input-dark text-xs px-2 py-1">
+                    <option value="equal">Equal Split</option>
+                    <option value="custom">Custom (৳)</option>
+                  </select>
+                </div>
+                <div id="splitBox" class="space-y-2"></div>
+              </div>
+
+              <button type="submit" class="w-full bg-gradient-to-r from-sky-500 to-indigo-500 hover:from-sky-400 hover:to-indigo-400 text-white font-bold py-2.5 rounded-xl shadow-lg transition">
+                <i class="fa-solid fa-sparkles mr-1"></i> Save Expense
+              </button>
+            </form>
+          </div>
+
+          <div class="glass p-5">
+            <h2 class="text-base font-bold text-white flex items-center gap-2 mb-3">
+              <i class="fa-solid fa-users-gear text-cyan-400"></i> Manage Tourmates
+            </h2>
+            <div class="flex gap-2 mb-3">
+              <input id="newMemberInput" type="text" placeholder="Add new name..."
+                class="input-dark flex-1 px-3 py-2 text-sm" />
+              <button onclick="addMember()" class="bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-bold px-4 py-2 rounded-xl text-sm transition">
+                Add
+              </button>
+            </div>
+            <div id="memberBadges" class="flex flex-wrap gap-2"></div>
+          </div>
+        </div>
+
+        <div id="mainRightCol" class="lg:col-span-7 space-y-6">
+          <div class="glass p-5">
+            <h2 class="text-base sm:text-lg font-bold text-white flex items-center gap-2 mb-4">
+              <i class="fa-solid fa-scale-balanced text-emerald-400"></i> Individual Balance (+ / -)
+            </h2>
+            <div class="overflow-x-auto">
+              <table class="w-full text-sm text-left border-collapse">
+                <thead>
+                  <tr class="text-sky-200/80 text-xs uppercase border-b border-white/15">
+                    <th class="py-2.5 px-3">Tourmate</th>
+                    <th class="py-2.5 px-3 text-right">Paid</th>
+                    <th class="py-2.5 px-3 text-right">Share</th>
+                    <th class="py-2.5 px-3 text-right">Balance (+ / -)</th>
+                  </tr>
+                </thead>
+                <tbody id="summaryTableBody" class="divide-y divide-white/10"></tbody>
+              </table>
+            </div>
+            <p class="text-[11px] text-sky-200/70 mt-2.5">
+              <span class="text-emerald-300 font-bold">+ (Receive)</span> = gets money back •
+              <span class="text-rose-300 font-bold">- (Owes)</span> = needs to pay others
+            </p>
+          </div>
+
+          <div class="glass p-5">
+            <h2 class="text-base sm:text-lg font-bold text-white flex items-center gap-2 mb-3">
+              <i class="fa-solid fa-hand-holding-dollar text-amber-400"></i> Who Pays Whom (Settlement Plan)
+            </h2>
+            <div id="settlementList" class="space-y-2"></div>
+          </div>
+
+          <div class="grid sm:grid-cols-2 gap-4">
+            <div class="glass p-4">
+              <h3 class="text-sm font-bold text-white mb-2 flex items-center gap-2">
+                <i class="fa-solid fa-chart-pie text-sky-400"></i> By Category
+              </h3>
+              <div class="h-48"><canvas id="categoryChart"></canvas></div>
+            </div>
+            <div class="glass p-4">
+              <h3 class="text-sm font-bold text-white mb-2 flex items-center gap-2">
+                <i class="fa-solid fa-chart-column text-emerald-400"></i> Paid vs Share
+              </h3>
+              <div class="h-48"><canvas id="memberChart"></canvas></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="glass p-5">
+        <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+          <h2 class="text-base sm:text-lg font-bold text-white flex items-center gap-2">
+            <i class="fa-solid fa-list-check text-sky-400"></i> Expense Log
+          </h2>
+          <input id="searchInput" type="text" oninput="renderExpenseList()" placeholder="Search description, name, category..."
+            class="input-dark no-print px-3 py-1.5 text-sm w-full sm:w-64" />
+        </div>
+        <div class="overflow-x-auto">
+          <table class="w-full text-sm text-left border-collapse">
+            <thead>
+              <tr class="text-sky-200/80 text-xs uppercase border-b border-white/15">
+                <th class="py-2.5 px-3">Date</th>
+                <th class="py-2.5 px-3">Description</th>
+                <th class="py-2.5 px-3">Paid By</th>
+                <th class="py-2.5 px-3">Split Details</th>
+                <th class="py-2.5 px-3 text-right">Total (৳)</th>
+                <th class="py-2.5 px-3 text-center admin-only no-print">Action</th>
+              </tr>
+            </thead>
+            <tbody id="expenseTableBody" class="divide-y divide-white/10"></tbody>
+          </table>
+        </div>
+      </section>
+
+    </main>
+  </div>
+
+  <script>
+    const LOGO_KEY = 'nepal_tour_custom_logo_v1';
+
+    function renderLogos() {
+      const savedLogo = localStorage.getItem(LOGO_KEY);
+      const tpl = document.getElementById('himalayaEmblemTpl');
+      document.querySelectorAll('.logo-slot').forEach(slot => {
+        slot.innerHTML = '';
+        if (savedLogo) {
+          const img = document.createElement('img');
+          img.src = savedLogo;
+          img.alt = 'NEPAL TOUR Logo';
+          img.className = 'w-full h-full object-cover';
+          slot.appendChild(img);
+        } else if (tpl) {
+          slot.appendChild(tpl.content.cloneNode(true));
+        }
+      });
+    }
+    renderLogos();
+
+    function uploadCustomLogo(event) {
+      if (currentRole !== 'admin') return;
+      const file = event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = e => {
+        localStorage.setItem(LOGO_KEY, e.target.result);
+        renderLogos();
+      };
+      reader.readAsDataURL(file);
+    }
+
+    // --- Muktinath Snow Engine ---
+    const SNOW_MODES = [
+      { label: 'Heavy', count: 120, speed: 1.0 },
+      { label: 'Blizzard', count: 220, speed: 2.3 },
+      { label: 'Light', count: 55, speed: 0.6 },
+      { label: 'Off', count: 0, speed: 0 }
+    ];
+    let snowIdx = 0;
+
+    const snowCanvas = document.getElementById('snowCanvas');
+    const snowCtx = snowCanvas.getContext('2d');
+    let sw, sh, flakes = [];
+
+    function resizeSnow() {
+      sw = snowCanvas.width = window.innerWidth;
+      sh = snowCanvas.height = window.innerHeight;
+    }
+    window.addEventListener('resize', resizeSnow);
+    resizeSnow();
+
+    function buildFlakes() {
+      const m = SNOW_MODES[snowIdx];
+      flakes = [];
+      for (let i = 0; i < m.count; i++) {
+        flakes.push({
+          x: Math.random() * sw,
+          y: Math.random() * sh,
+          r: Math.random() * 2.8 + 0.8,
+          s: (Math.random() * 1.1 + 0.4) * m.speed,
+          d: (Math.random() * 0.7 - 0.35) * (snowIdx === 1 ? 2.4 : 1),
+          o: Math.random() * 0.65 + 0.25
+        });
+      }
+    }
+    buildFlakes();
+
+    function cycleSnowMode() {
+      snowIdx = (snowIdx + 1) % SNOW_MODES.length;
+      buildFlakes();
+      const btn = document.getElementById('snowToggleBtn');
+      if (btn) btn.innerHTML = `<i class="fa-solid fa-snowflake"></i> Snow: ${SNOW_MODES[snowIdx].label}`;
+    }
+
+    (function drawSnow() {
+      snowCtx.clearRect(0, 0, sw, sh);
+      for (const f of flakes) {
+        snowCtx.beginPath();
+        snowCtx.arc(f.x, f.y, f.r, 0, Math.PI * 2);
+        snowCtx.fillStyle = `rgba(241, 245, 249, ${f.o})`;
+        snowCtx.fill();
+        f.y += f.s;
+        f.x += f.d + Math.sin(f.y * 0.01) * 0.3;
+        if (f.y > sh) { f.y = -5; f.x = Math.random() * sw; }
+        if (f.x > sw) f.x = 0;
+        if (f.x < 0) f.x = sw;
+      }
+      requestAnimationFrame(drawSnow);
+    })();
+
+    // --- Client-Side Login System ---
+    const AUTH_KEY = 'nepal_tour_session_v2';
+    const CREDENTIALS = {
+      admin: { pass: 'nepal2026', role: 'admin' },
+      user:  { pass: '1234',      role: 'user'  }
+    };
+    let currentRole = null;
+
+    function switchLoginRole(role) {
+      document.getElementById('loginUsername').value = '';
+      document.getElementById('loginPassword').value = '';
+      document.getElementById('loginError').classList.add('hidden');
+      const tabAdmin = document.getElementById('tabAdmin');
+      const tabUser = document.getElementById('tabUser');
+      if (role === 'admin') {
+        tabAdmin.className = 'py-2 rounded-lg text-xs font-bold bg-sky-500 text-white transition';
+        tabUser.className = 'py-2 rounded-lg text-xs font-bold text-sky-100 hover:bg-white/10 transition';
+      } else {
+        tabUser.className = 'py-2 rounded-lg text-xs font-bold bg-emerald-500 text-white transition';
+        tabAdmin.className = 'py-2 rounded-lg text-xs font-bold text-sky-100 hover:bg-white/10 transition';
+      }
+    }
+
+    function handleLogin(e) {
+      e.preventDefault();
+      const u = document.getElementById('loginUsername').value.trim().toLowerCase();
+      const p = document.getElementById('loginPassword').value;
+      const err = document.getElementById('loginError');
+
+      if (CREDENTIALS[u] && CREDENTIALS[u].pass === p) {
+        currentRole = CREDENTIALS[u].role;
+        sessionStorage.setItem(AUTH_KEY, currentRole);
+        err.classList.add('hidden');
+        openApp();
+      } else {
+        err.textContent = 'Invalid username or password.';
+        err.classList.remove('hidden');
+      }
+    }
+
+    function quickUserLogin() {
+      currentRole = 'user';
+      sessionStorage.setItem(AUTH_KEY, 'user');
+      openApp();
+    }
+
+    function logout() {
+      sessionStorage.removeItem(AUTH_KEY);
+      currentRole = null;
+      document.getElementById('appContainer').classList.add('hidden');
+      document.getElementById('loginScreen').classList.remove('hidden');
+    }
+
+    function openApp() {
+      document.getElementById('loginScreen').classList.add('hidden');
+      document.getElementById('appContainer').classList.remove('hidden');
+      const isAdmin = currentRole === 'admin';
+
+      const badge = document.getElementById('roleBadge');
+      badge.textContent = isAdmin ? 'ADMIN' : 'VIEW ONLY';
+      badge.className = isAdmin
+        ? 'text-[10px] font-bold uppercase px-2.5 py-0.5 rounded-full bg-sky-500/30 text-sky-200 border border-sky-300/40'
+        : 'text-[10px] font-bold uppercase px-2.5 py-0.5 rounded-full bg-emerald-500/30 text-emerald-200 border border-emerald-300/40';
+
+      document.querySelectorAll('.admin-only').forEach(el => el.classList.toggle('hidden', !isAdmin));
+      document.getElementById('mainRightCol').className = isAdmin ? 'lg:col-span-7 space-y-6' : 'lg:col-span-12 space-y-6';
+      renderLogos();
+      renderAll();
+    }
+
+    // --- Tour Data ---
+    const STORAGE_KEY = 'nepal_tour_expense_data_en_v2';
+    const DEFAULT_STATE = {
+      tourName: 'NEPAL TOUR',
+      members: ['LEMON', 'TAJ', 'SIAM', 'MEHEDI'],
+      expenses: []
+    };
+
+    let state = loadState();
+    let catChart = null, memChart = null;
+
+    function loadState() {
+      try {
+        const saved = localStorage.getItem(STORAGE_KEY);
+        if (saved) return JSON.parse(saved);
+      } catch (e) {}
+      return JSON.parse(JSON.stringify(DEFAULT_STATE));
+    }
+
+    function saveState() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    }
+
+    function fmt(num) {
+      return '৳' + Number(num || 0).toLocaleString('en-BD', { maximumFractionDigits: 2 });
+    }
+
+    function renderAll() {
+      document.getElementById('tourTitleDisplay').textContent = state.tourName;
+      renderMemberControls();
+      renderSummaryAndSettlement();
+      renderExpenseList();
+      renderCharts();
+    }
+
+    function renderMemberControls() {
+      document.getElementById('singlePayerSelect').innerHTML = state.members.map(m => `<option value="${m}">${m}</option>`).join('');
+      document.getElementById('multiPayerBox').innerHTML = state.members.map(m => `
+        <div class="flex items-center justify-between gap-2">
+          <span class="text-xs font-semibold w-24 truncate">${m}</span>
+          <input type="number" step="0.01" min="0" placeholder="0" data-payer="${m}"
+            class="multi-payer-input input-dark flex-1 px-2 py-1 text-xs" />
+        </div>
+      `).join('');
+      document.getElementById('memberBadges').innerHTML = state.members.map(m => `
+        <span class="inline-flex items-center gap-1.5 bg-cyan-500/20 text-cyan-200 border border-cyan-300/30 px-3 py-1 rounded-full text-xs font-bold">
+          ${m}
+          <button onclick="removeMember('${m}')" class="text-cyan-300 hover:text-rose-400" title="Remove"><i class="fa-solid fa-xmark"></i></button>
+        </span>
+      `).join('');
+      renderSplitInputs();
+    }
+
+    function togglePayerMode() {
+      const mode = document.getElementById('payerMode').value;
+      document.getElementById('singlePayerBox').classList.toggle('hidden', mode !== 'single');
+      document.getElementById('multiPayerBox').classList.toggle('hidden', mode !== 'multiple');
+    }
+
+    function renderSplitInputs() {
+      const mode = document.getElementById('splitMode').value;
+      const total = parseFloat(document.getElementById('expAmount').value) || 0;
+      const splitBox = document.getElementById('splitBox');
+
+      if (mode === 'equal') {
+        const checkedNow = Array.from(document.querySelectorAll('.split-check:checked')).map(el => el.value);
+        const allOn = checkedNow.length === 0;
+        splitBox.innerHTML = state.members.map(m => {
+          const chk = allOn || checkedNow.includes(m) ? 'checked' : '';
+          return `
+            <label class="flex items-center justify-between text-xs cursor-pointer">
+              <span class="flex items-center gap-2 font-medium text-sky-100">
+                <input type="checkbox" value="${m}" ${chk} onchange="updateEqualPreview()" class="split-check accent-sky-400" />
+                ${m}
+              </span>
+              <span class="equal-preview text-sky-300 font-semibold" data-member="${m}">৳0</span>
+            </label>
+          `;
+        }).join('');
+        updateEqualPreview();
+      } else {
+        const per = state.members.length ? (total / state.members.length).toFixed(2) : 0;
+        splitBox.innerHTML = state.members.map(m => `
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-xs font-semibold w-24 truncate">${m}</span>
+            <input type="number" step="0.01" min="0" value="${per > 0 ? per : ''}" placeholder="0" data-split="${m}"
+              class="custom-split-input input-dark flex-1 px-2 py-1 text-xs" />
+          </div>
+        `).join('');
+      }
+    }
+
+    function updateEqualPreview() {
+      const total = parseFloat(document.getElementById('expAmount').value) || 0;
+      const checked = Array.from(document.querySelectorAll('.split-check:checked')).map(el => el.value);
+      const share = checked.length ? total / checked.length : 0;
+      document.querySelectorAll('.equal-preview').forEach(span => {
+        span.textContent = checked.includes(span.dataset.member) ? fmt(share) : '৳0';
+      });
+    }
+
+    function addMember() {
+      if (currentRole !== 'admin') return;
+      const input = document.getElementById('newMemberInput');
+      const name = input.value.trim().toUpperCase();
+      if (!name) return;
+      if (state.members.includes(name)) return alert('Tourmate already exists.');
+      state.members.push(name);
+      input.value = '';
+      saveState();
+      renderAll();
+    }
+
+    function removeMember(name) {
+      if (currentRole !== 'admin') return;
+      if (state.members.length <= 1) return alert('At least 1 tourmate is required.');
+      const used = state.expenses.some(e => (e.paidBy && e.paidBy[name] > 0) || (e.splits && e.splits[name] > 0));
+      if (used) return alert(`${name} has existing expenses. Remove those first.`);
+      state.members = state.members.filter(m => m !== name);
+      saveState();
+      renderAll();
+    }
+
+    function addExpense(event) {
+      event.preventDefault();
+      if (currentRole !== 'admin') return;
+
+      const title = document.getElementById('expTitle').value.trim();
+      const amount = parseFloat(document.getElementById('expAmount').value);
+      const category = document.getElementById('expCategory').value;
+      const date = document.getElementById('expDate').value || new Date().toISOString().slice(0, 10);
+      if (!title || !(amount > 0)) return;
+
+      const payerMode = document.getElementById('payerMode').value;
+      const paidBy = {};
+      if (payerMode === 'single') {
+        paidBy[document.getElementById('singlePayerSelect').value] = amount;
+      } else {
+        let sumPaid = 0;
+        document.querySelectorAll('.multi-payer-input').forEach(inp => {
+          const val = parseFloat(inp.value) || 0;
+          if (val > 0) { paidBy[inp.dataset.payer] = val; sumPaid += val; }
+        });
+        if (Math.abs(sumPaid - amount) > 0.5) return alert(`Paid total (${fmt(sumPaid)}) must match expense total (${fmt(amount)}).`);
+      }
+
+      const splitMode = document.getElementById('splitMode').value;
+      const splits = {};
+      if (splitMode === 'equal') {
+        const checked = Array.from(document.querySelectorAll('.split-check:checked')).map(el => el.value);
+        if (checked.length === 0) return alert('Select at least 1 tourmate to split.');
+        const each = amount / checked.length;
+        checked.forEach(m => splits[m] = each);
+      } else {
+        let sumSplit = 0;
+        document.querySelectorAll('.custom-split-input').forEach(inp => {
+          const val = parseFloat(inp.value) || 0;
+          if (val > 0) { splits[inp.dataset.split] = val; sumSplit += val; }
+        });
+        if (Math.abs(sumSplit - amount) > 0.5) return alert(`Custom split total (${fmt(sumSplit)}) must match expense total (${fmt(amount)}).`);
+      }
+
+      state.expenses.unshift({ id: Date.now(), title, amount, category, date, paidBy, splits });
+      saveState();
+      document.getElementById('expTitle').value = '';
+      document.getElementById('expAmount').value = '';
+      document.querySelectorAll('.multi-payer-input').forEach(i => i.value = '');
+      renderAll();
+
+      if (typeof confetti === 'function') {
+        confetti({ particleCount: 55, spread: 60, origin: { y: 0.7 } });
+      }
+    }
+
+    function deleteExpense(id) {
+      if (currentRole !== 'admin') return;
+      if (!confirm('Delete this expense?')) return;
+      state.expenses = state.expenses.filter(e => e.id !== id);
+      saveState();
+      renderAll();
+    }
+
+    function calculateBalances() {
+      const paid = {}, share = {};
+      state.members.forEach(m => { paid[m] = 0; share[m] = 0; });
+      let total = 0;
+      state.expenses.forEach(e => {
+        total += e.amount;
+        for (const [m, amt] of Object.entries(e.paidBy || {})) paid[m] = (paid[m] || 0) + amt;
+        for (const [m, amt] of Object.entries(e.splits || {})) share[m] = (share[m] || 0) + amt;
+      });
+      const balances = state.members.map(m => ({
+        name: m, paid: paid[m] || 0, share: share[m] || 0, net: (paid[m] || 0) - (share[m] || 0)
+      }));
+      return { total, balances };
+    }
+
+    function renderSummaryAndSettlement() {
+      const { total, balances } = calculateBalances();
+      const avg = state.members.length ? total / state.members.length : 0;
+
+      document.getElementById('kpiTotal').textContent = fmt(total);
+      document.getElementById('kpiAverage').textContent = fmt(avg);
+      document.getElementById('kpiMembers').textContent = state.members.length;
+
+      const sortedPaid = [...balances].sort((a, b) => b.paid - a.paid);
+      document.getElementById('kpiTopPayer').textContent = sortedPaid[0] && sortedPaid[0].paid > 0
+        ? `${sortedPaid[0].name} (${fmt(sortedPaid[0].paid)})`
+        : '—';
+
+      document.getElementById('summaryTableBody').innerHTML = balances.map(b => {
+        const crown = sortedPaid[0] && sortedPaid[0].paid > 0 && b.name === sortedPaid[0].name
+          ? `<i class="fa-solid fa-crown text-amber-300 ml-1.5 text-xs" title="Top Sponsor"></i>` : '';
+        let badge = `<span class="text-slate-300 font-semibold">৳0 (Settled)</span>`;
+        if (b.net > 0.01) badge = `<span class="text-emerald-300 bg-emerald-500/20 border border-emerald-400/30 px-2.5 py-0.5 rounded-full font-bold">+ ${fmt(b.net)} (Receive)</span>`;
+        if (b.net < -0.01) badge = `<span class="text-rose-300 bg-rose-500/20 border border-rose-400/30 px-2.5 py-0.5 rounded-full font-bold">- ${fmt(Math.abs(b.net))} (Owes)</span>`;
+        return `
+          <tr class="hover:bg-white/5">
+            <td class="py-3 px-3 font-bold text-white print-dark">${b.name}${crown}</td>
+            <td class="py-3 px-3 text-right text-sky-100 print-dark">${fmt(b.paid)}</td>
+            <td class="py-3 px-3 text-right text-sky-100 print-dark">${fmt(b.share)}</td>
+            <td class="py-3 px-3 text-right">${badge}</td>
+          </tr>
+        `;
+      }).join('');
+
+      const debtors = balances.filter(b => b.net < -0.01).map(b => ({ name: b.name, amt: Math.abs(b.net) })).sort((a, b) => b.amt - a.amt);
+      const creditors = balances.filter(b => b.net > 0.01).map(b => ({ name: b.name, amt: b.net })).sort((a, b) => b.amt - a.amt);
+      const settlements = [];
+      let i = 0, j = 0;
+      while (i < debtors.length && j < creditors.length) {
+        const pay = Math.min(debtors[i].amt, creditors[j].amt);
+        if (pay > 0.01) settlements.push({ from: debtors[i].name, to: creditors[j].name, amt: pay });
+        debtors[i].amt -= pay;
+        creditors[j].amt -= pay;
+        if (debtors[i].amt < 0.01) i++;
+        if (creditors[j].amt < 0.01) j++;
+      }
+
+      const sList = document.getElementById('settlementList');
+      if (settlements.length === 0) {
+        sList.innerHTML = `<div class="text-sm text-sky-200/75 glass-light p-4 text-center">All settled! No pending payments.</div>`;
+      } else {
+        sList.innerHTML = settlements.map(s => `
+          <div class="flex items-center justify-between bg-amber-500/15 border border-amber-400/30 rounded-xl px-4 py-2.5 text-sm">
+            <div>
+              <span class="font-bold text-rose-300">${s.from}</span>
+              <i class="fa-solid fa-arrow-right mx-2 text-amber-300"></i>
+              <span class="font-bold text-emerald-300">${s.to}</span>
+            </div>
+            <span class="font-extrabold text-white bg-slate-900/60 px-3 py-1 rounded-lg border border-amber-300/30">${fmt(s.amt)}</span>
+          </div>
+        `).join('');
+      }
+    }
+
+    function renderExpenseList() {
+      const q = (document.getElementById('searchInput').value || '').toLowerCase();
+      const tbody = document.getElementById('expenseTableBody');
+      const isAdmin = currentRole === 'admin';
+
+      const filtered = state.expenses.filter(e =>
+        e.title.toLowerCase().includes(q) ||
+        e.category.toLowerCase().includes(q) ||
+        Object.keys(e.paidBy || {}).some(k => k.toLowerCase().includes(q))
+      );
+
+      if (filtered.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="6" class="py-8 text-center text-sky-200/60 text-sm">No expenses recorded yet.</td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = filtered.map(e => {
+        const paidText = Object.entries(e.paidBy || {}).map(([k, v]) => `${k} (${fmt(v)})`).join(', ');
+        const splitText = Object.entries(e.splits || {}).map(([k, v]) => `${k} (${fmt(v)})`).join(', ');
+        return `
+          <tr class="hover:bg-white/5 align-top">
+            <td class="py-3 px-3 text-xs text-sky-200/80 whitespace-nowrap">${e.date}</td>
+            <td class="py-3 px-3">
+              <div class="font-bold text-white print-dark">${e.title}</div>
+              <span class="text-[11px] bg-sky-500/20 text-sky-200 px-2 py-0.5 rounded font-medium">${e.category}</span>
+            </td>
+            <td class="py-3 px-3 text-xs text-emerald-300 font-semibold">${paidText}</td>
+            <td class="py-3 px-3 text-xs text-sky-100/80">${splitText}</td>
+            <td class="py-3 px-3 text-right font-extrabold text-white whitespace-nowrap print-dark">${fmt(e.amount)}</td>
+            <td class="py-3 px-3 text-center admin-only no-print ${isAdmin ? '' : 'hidden'}">
+              <button onclick="deleteExpense(${e.id})" class="text-rose-400 hover:text-rose-300 p-1" title="Delete"><i class="fa-solid fa-trash"></i></button>
+            </td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    function renderCharts() {
+      const catTotals = {};
+      state.expenses.forEach(e => { catTotals[e.category] = (catTotals[e.category] || 0) + e.amount; });
+      const labels = Object.keys(catTotals), data = Object.values(catTotals);
+
+      const cCtx = document.getElementById('categoryChart').getContext('2d');
+      if (catChart) catChart.destroy();
+      catChart = new Chart(cCtx, {
+        type: 'doughnut',
+        data: labels.length
+          ? { labels, datasets: [{ data, backgroundColor: ['#38bdf8', '#34d399', '#818cf8', '#fbbf24', '#fb7185', '#a78bfa'], borderWidth: 0 }] }
+          : { labels: ['No Data'], datasets: [{ data: [1], backgroundColor: ['rgba(255,255,255,0.12)'], borderWidth: 0 }] },
+        options: {
+          responsive: true, maintainAspectRatio: false,
+          plugins: { legend: { position: 'bottom', labels: { color: '#e2e8f0', font: { size: 11 } } } }
+        }
+      });
+
+      const { balances } = calculateBalances();
+      const mCtx = document.getElementById('memberChart').getContext('2d');
+      if (memChart) memChart.destroy();
+      memChart = new Chart(mCtx, {
+        type: 'bar',
+        data: {
+          labels: balances.map(b => b.name),
+          datasets: [
+            { label: 'Paid', data: balances.map(b => b.paid), backgroundColor: '#34d399', borderRadius: 6 },
+            { label: 'Share', data: balances.map(b => b.share), backgroundColor: '#38bdf8', borderRadius: 6 }
+          ]
+        },
+        options: {
+          responsive: true, maintainAspectRatio: false,
+          scales: {
+            x: { ticks: { color: '#e2e8f0', font: { size: 10 } }, grid: { display: false } },
+            y: { ticks: { color: '#94a3b8', font: { size: 10 } }, grid: { color: 'rgba(255,255,255,0.08)' } }
+          },
+          plugins: { legend: { position: 'bottom', labels: { color: '#e2e8f0', font: { size: 11 } } } }
+        }
+      });
+    }
+
+    function copyWhatsAppSummary() {
+      const { total, balances } = calculateBalances();
+      let text = `*${state.tourName} — Expense Summary*\nTotal Cost: ${fmt(total)}\nTourmates: ${state.members.join(', ')}\n\n*Balances:*\n`;
+      balances.forEach(b => {
+        const st = b.net > 0.01 ? `+${fmt(b.net)} (Receive)` : b.net < -0.01 ? `-${fmt(Math.abs(b.net))} (Owes)` : 'Settled';
+        text += `• ${b.name}: Paid ${fmt(b.paid)} | Share ${fmt(b.share)} | ${st}\n`;
+      });
+      navigator.clipboard.writeText(text).then(() => alert('Summary copied! Paste it into WhatsApp or Messenger.'));
+    }
+
+    function exportData() {
+      const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = 'nepal-tour-backup.json';
+      a.click();
+    }
+
+    function importData(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = e => {
+        try {
+          const parsed = JSON.parse(e.target.result);
+          if (parsed.members && parsed.expenses) {
+            state = parsed;
+            saveState();
+            renderAll();
+            alert('Backup restored!');
+          }
+        } catch {
+          alert('Invalid JSON backup file.');
+        }
+      };
+      reader.readAsText(file);
+    }
+
+    function resetAllData() {
+      if (currentRole !== 'admin') return;
+      if (!confirm('Reset all expenses and start fresh?')) return;
+      state = JSON.parse(JSON.stringify(DEFAULT_STATE));
+      saveState();
+      renderAll();
+    }
+
+    document.getElementById('expDate').valueAsDate = new Date();
+    const savedRole = sessionStorage.getItem(AUTH_KEY);
+    if (savedRole) {
+      currentRole = savedRole;
+      openApp();
+    }
+  </script>
+</body>
+</html>
